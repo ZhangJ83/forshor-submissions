@@ -12,19 +12,19 @@ This submission is a PhaseTripleProduct policy for $n=2048$ at $\delta=10^{-2}$,
 evaluated with ForShor-Rust v1.2.0 (edition \texttt{f8738ea1...}). It keeps the
 $k=8$ root table and the top $k=5$ table and uses three newly synthesised,
 width-specialised $k=5$ tables, together with a tightened CMA leaf error budget
-$4989\cdot10^{-6}$. The v1.2.0 bill is
+$49889\cdot10^{-7}$. The v1.2.0 bill is
 \begin{equation*}
-  Q = 7234,\qquad T = 53{,}873{,}019.590613715,\qquad Q\times T = 389{,}717{,}423{,}718.49963.
+  Q = 7234,\qquad T = 53{,}873{,}018.70736498,\qquad Q\times T = 389{,}717{,}417{,}329.07825.
 \end{equation*}
 Our earlier published PTP top (PR \#648) is
 \begin{equation*}
   Q = 7234,\qquad T = 53{,}897{,}424.16429148,\qquad Q\times T = 389{,}893{,}966{,}404.48456.
 \end{equation*}
 The new submission keeps $Q$ unchanged and lowers $T$ by
-$24{,}404.573677765$ ($0.0453\%$), for a net $Q\times T$ reduction of
-$176{,}542{,}685.98$. Against the original competitor reference
+$24{,}405.4569265$ ($0.04528\%$), for a net $Q\times T$ reduction of
+$176{,}549{,}075.41$. Against the original competitor reference
 $Q\times T=434{,}459{,}666{,}732.6518$, the reduction is
-$44{,}742{,}243{,}014.15$ ($10.298\%$).
+$44{,}742{,}249{,}403.57$ ($10.2984\%$).
 
 \section{Construction}
 The five band tables are:
@@ -49,7 +49,7 @@ $k=5$ children, each with 13 leaves (286 leaves). The routing is:
 \end{itemize}
 The request uses \texttt{adder: cuccaro}, \texttt{sliced\_add: true},
 \texttt{overflow: grow}, \texttt{exact\_widths: true}, and the CMA leaf
-$\{\text{form: cma},\ \text{max\_error: }4989\text{e-}6,\ \text{max\_leaf\_bits: }201,\ \text{rest: mixed\_fallback}\}$.
+$\{\text{form: cma},\ \text{max\_error: }49889\text{e-}7,\ \text{max\_leaf\_bits: }201,\ \text{rest: mixed\_fallback}\}$.
 The root threshold remains 276.
 
 \section{Verification evidence}
@@ -59,10 +59,10 @@ The exact file in this PR was verified with the v1.2.0 verification stack
   \item \texttt{verified = true}; boards = \texttt{["ptp"]};
   \item policy digest =
         \texttt{97fb13229eb65832f950f1d1be021d4956c12cc2df90b102e0bd4c32f951426c};
-  \item $1e-2$ bill: $Q=7234$, $T=53{,}873{,}019.590613715$, cost basis MODEL,
+  \item $1e-2$ bill: $Q=7234$, $T=53{,}873{,}018.70736498$, cost basis MODEL,
         state \texttt{native\_synthesis};
   \item source SHA-256 =
-        \texttt{9229b14355cc8ecf0c9d5728fd833d1fa89a9fa278db433c17acbb38e6079efd}.
+        \texttt{1fac5c3c34c9ee769d990d5ec62ee4b50c4e1ded124460429cd7c0fe26259f63}.
 \end{itemize}
 The digest is new relative to the published set (it changes because the three
 new table programs, their point orders and thresholds change; the tree and CMA
