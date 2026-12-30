@@ -1,7 +1,7 @@
 \documentclass[11pt]{article}
 \usepackage{amsmath,amssymb}
 \usepackage[margin=1in]{geometry}
-\title{A PhaseTripleProduct submission with an explicit narrow-width tree and Cuccaro adders}
+\title{A PhaseTripleProduct submission with an explicit narrow-width tree and a CMA leaf}
 \author{ZhangJ83}
 \date{2026-12-31}
 \begin{document}
@@ -9,46 +9,41 @@
 
 \section{Summary}
 This submission is a PhaseTripleProduct policy for $n=2048$ at $\delta=10^{-2}$,
-evaluated with ForShor-Rust v1.2.0 (edition \texttt{f8738ea1...}). It uses the
-existing two-band table programs at thresholds 276 and 66, but changes the
-recursion from a flat band ladder to an explicit two-level tree: a $k=8$ root
-with 22 $k=5$ child nodes, each with 13 leaves. The verifier's v1.2.0 bill is
+evaluated with ForShor-Rust v1.2.0 (edition \texttt{f8738ea1...}). It combines
+the two-band table programs at thresholds 276 and 67 with an explicit
+narrow-width tree and the v1.2.0 CMA leaf. The verifier's v1.2.0 bill is
 \begin{equation*}
-  Q = 7387,\qquad T = 53{,}529{,}177.14354537,\qquad Q\times T = 395{,}420{,}031{,}559.3696.
+  Q = 7278,\qquad T = 54{,}179{,}672.16429148,\qquad Q\times T = 394{,}319{,}654{,}011.7134.
 \end{equation*}
 The current PhaseTripleProduct leaderboard top is
 \begin{equation*}
   Q = 7312,\qquad T = 59{,}417{,}350.483130716,\qquad Q\times T = 434{,}459{,}666{,}732.6518.
 \end{equation*}
-The submitted policy raises $Q$ by 75 (1.026\%) but lowers $T$ by
-5{,}888{,}173.34 (9.910\%), so the net $Q\times T$ is lower by
-39{,}039{,}635{,}173.28, or $8.98579\%$. The current v1.1.1 binary refuses
-this explicit PTP tree with \texttt{board\_product\_mismatch}; the submission is
-intended for the v1.2.0 verifier and its intake.
+The submitted policy lowers both axes: $Q$ by 34 (0.465\%) and $T$ by
+5{,}238{,}678.32 (8.815\%), for a net $Q\times T$ reduction of
+40{,}140{,}012{,}720.94, or $9.239\%$. The current v1.1.1 binary refuses this
+explicit PTP tree/CMA combination; the submission is intended for the v1.2.0
+verifier and its intake.
 
 \section{Construction}
-The two band table programs are the same as in the current PTP top:
+The policy uses:
 \begin{itemize}
-  \item $k=8$, threshold 276, 22 points, 503 operations;
-  \item $k=5$, threshold 66, 13 points, 149 operations.
+  \item the $k=8$ band at threshold 276 (22 points, 503 operations) and the
+        $k=5$ band at threshold 67 (13 points, 149 operations);
+  \item an explicit preorder tree of length 355: one $k=8$ root with 22 $k=5$
+        children, each with 13 leaves (286 leaves in total);
+  \item \texttt{adder: cuccaro}, \texttt{sliced\_add: true},
+        \texttt{overflow: grow}, \texttt{exact\_widths: true};
+  \item the CMA leaf
+        $\{\text{form: cma},\ \text{max\_error: }49\text{e-}4,\ \text{max\_leaf\_bits: }201,\ \text{rest: mixed\_fallback}\}$.
 \end{itemize}
-The new element is an explicit recursion tree:
-\begin{itemize}
-  \item root: one $k=8$ node (22 children);
-  \item 22 $k=5$ children, each with 13 leaves (286 leaves in total);
-  \item the tree is encoded as the flat preorder wire list of length 355.
-\end{itemize}
-The request uses \texttt{adder: "cuccaro"}, \texttt{sliced\_add: true},
-\texttt{overflow: "grow"}, \texttt{exact\_widths: true}, and the default
-rotations leaf with \texttt{mixed\_fallback}.
-
-In the flat band ladder the child widths are forced to the common width of the
-node, so the terminal leaves are evaluated at width 64. With the explicit tree,
-each child is evaluated at its own narrow width, while the leaf rotations are
-still counted by the verifier. This reduces the leaf arithmetic substantially
-and buys a lower $T$ at the cost of a larger peak qubit count. The tree is
-valid under the v1.2.0 PTP tree path with the Cuccaro adder; the v1.1.1 binary
-does not accept this PTP tree form.
+The explicit tree lets the terminal leaves be priced at their narrow child
+widths instead of the common width; the CMA leaf lowers the qubit peak further.
+The policy digest is new:
+\texttt{fb5755faf6ae53b542aa3e7e255ee5daf9cbb53b7e0206936af087c2acb669f7}.
+Because the CMA leaf carries a fixed reservation of $49\cdot10^{-4}$ greater
+than half of the tighter presets, the v1.2.0 verifier prices only the
+$1e-2$ preset for this policy.
 
 \section{Verification evidence}
 The exact file in this PR was verified with the v1.2.0 verification stack
@@ -57,16 +52,17 @@ cross-check):
 \begin{itemize}
   \item \texttt{verified = true}; boards = \texttt{["ptp"]};
   \item policy digest =
-        \texttt{2021c73a22835052c3416846e7141c4a515df70aa41f1e7ff0b6f84e4fee13db};
+        \texttt{fb5755faf6ae53b542aa3e7e255ee5daf9cbb53b7e0206936af087c2acb669f7};
   \item Qualtran cross-check: \texttt{agree = true}, \texttt{checked = true};
-  \item $1e-2$ bill: $Q=7387$, $T=53{,}529{,}177.14354537$, cost basis MODEL,
+  \item $1e-2$ bill: $Q=7278$, $T=54{,}179{,}672.16429148$, cost basis MODEL,
         state \texttt{native\_synthesis};
-  \item the verifier also prices the $3e-4$, $1e-4$ and $1e-6$ presets;
   \item source SHA-256 =
-        \texttt{7fd9588094ad82b6cc2c030d190897d9a9cbe3d8922461bc3c1f6c5f7c3dff6f}.
+        \texttt{00c5bb34fb0ace01e2aecfb0fb08c85c171626b0ffe93d45c1f9a423f0fe8665}.
 \end{itemize}
 The digest depends only on the mode and band table programs; the tree, adder
 and leaf are not part of it. The digest is new relative to the published set.
+The current v1.1.1 binary refuses the explicit PTP tree, so verification must
+happen after the v1.2.0 release window opens.
 
 \section{Submission state}
 At the time of writing, upstream \texttt{main} is at the v1.2.0 release-window
