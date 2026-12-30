@@ -1,0 +1,72 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb}
+\usepackage[margin=1in]{geometry}
+\title{A PhaseTripleProduct submission with a CMA catalytic leaf and a threshold-66 band ladder}
+\author{ZhangJ83}
+\date{2026-12-31}
+\begin{document}
+\maketitle
+
+\section{Summary}
+This submission is a PhaseTripleProduct policy for $n=2048$ at $\delta=10^{-2}$,
+evaluated with ForShor-Rust v1.2.0 (edition \texttt{f8738ea1...}), the release
+pinned by the v1.2.0 epoch PR. It uses the existing two-band ladder
+(k=8 at threshold 276, k=5 at threshold 66) together with the new v1.2.0
+\texttt{cma} leaf. The measured v1.2.0 bill is
+\begin{equation*}
+  Q = 7210,\qquad T = 60{,}171{,}428.51287637,\qquad Q\times T = 433{,}835{,}999{,}577.8386.
+\end{equation*}
+For comparison, the current PhaseTripleProduct leaderboard top is
+\begin{equation*}
+  Q = 7312,\qquad T = 59{,}417{,}350.483130716,\qquad Q\times T = 434{,}459{,}666{,}732.6518.
+\end{equation*}
+The submitted policy lowers $Q$ by 102 (from 7312 to 7210) and raises $T$ by
+754{,}078.0297; the net $Q\times T$ is lower by 623{,}667{,}154.81, or
+$0.143550\%$. The current v1.1.1 verifier refuses the CMA leaf on PTP
+(\texttt{leaf\_not\_offered}); this submission is intended for the v1.2.0
+verifier and its intake.
+
+\section{What the submission changes}
+The two band programs are the same table programs as in the current PTP top:
+the k=8 band at threshold 276 and the k=5 band at threshold 65. The submitted
+policy changes:
+\begin{enumerate}
+  \item the k=5 band threshold from 65 to 66; and
+  \item the leaf selector to
+  \[
+    \texttt{submitted\_phase\_leaf}=\{\text{form: cma},\ \text{max\_error: }418\text{e-}5,\ \text{max\_leaf\_bits: }192,\ \text{rest: mixed\_fallback}\}.
+  \]
+\end{enumerate}
+No new k=8 or k=5 arithmetic program is claimed. The policy digest is new
+because the threshold is part of the digest:
+\texttt{2021c73a22835052c3416846e7141c4a515df70aa41f1e7ff0b6f84e4fee13db}.
+The CMA leaf is the source of the qubit reduction; the threshold change is part
+of the working point at which the combined ladder is priced. This is a
+leaf-method and threshold construction, not a new table program.
+
+\section{Verification evidence}
+The exact file in this PR was verified with the v1.2.0 verification stack
+(\texttt{intake\_rust.py --verify-only}, ForShor-Rust v1.2.0 binary, Qualtran
+cross-check):
+\begin{itemize}
+  \item \texttt{verified = true}, boards = \texttt{["ptp"]};
+  \item policy digest =
+        \texttt{2021c73a22835052c3416846e7141c4a515df70aa41f1e7ff0b6f84e4fee13db};
+  \item Qualtran cross-check: \texttt{agree = true}, \texttt{checked = true};
+  \item bill: $Q=7210$, $T=60{,}171{,}428.51287637$, cost basis MODEL,
+        state \texttt{native\_synthesis};
+  \item source SHA-256 =
+        \texttt{61d0dcd014b32b872017b4dc4d1d6f1353bd9537164ffc19cd7de1d65419f3e3}.
+\end{itemize}
+An independent run of the v1.2.0 binary produced the same bill. The same file
+is refused by the current v1.1.1 binary with \texttt{leaf\_not\_offered},
+confirming that the CMA leaf is a v1.2.0 feature and that the policy should be
+verified after the v1.2.0 release window opens.
+
+\section{Submission state}
+At the time of writing, upstream \texttt{main} is at the v1.2.0 release-window
+pause commit and hosted intake is paused; the v1.2.0 epoch PR is still open.
+This branch is based on that current main. If the release merge moves
+\texttt{main} before verification, the branch must be rebased or merged onto
+the new main so the admission check does not stop it as stale.
+\end{document}
