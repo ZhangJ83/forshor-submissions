@@ -1,6 +1,20 @@
 {
-  "refused": true,
-  "fault": "verdict",
-  "stage": "rust-intake",
-  "reason": "submitted.submitted_phase_leaf: cma is not supported on board 'ptp'"
+  "policy": {
+    "assuranceGrade": "S2",
+    "bands": 7,
+    "board": "ptp",
+    "boards": [
+      "ptp"
+    ],
+    "digest": "3b3d5b6d60933a9aac025c82680d419fd772fa8be9b3944cd37832df8746bae6",
+    "mode": "PhaseTripleProduct",
+    "qualtranAgree": true,
+    "qualtranChecked": true,
+    "sealSha256": "986d9e5dee46cb7575b5589d2a1dde8fe617401c3c80d35aa9d19ea6b12c77b8",
+    "sourceFormat": "policy.json",
+    "tree": true
+  },
+  "schema": "forshor.rust-policy-verification/v1",
+  "summarySha256": null,
+  "verified": true
 }

@@ -1,1 +1,1 @@
-{"path": "ptp_suffix_beat.json", "rc": 1, "verified": false, "reason": "submitted.submitted_phase_leaf: cma is not supported on board 'ptp'", "stage": "rust-intake"}
+{"path": "ptp_suffix_beat.json", "rc": 0, "verified": true, "reason": null, "stage": null, "digest": "3b3d5b6d60933a9aac025c82680d419fd772fa8be9b3944cd37832df8746bae6", "boards": ["ptp"], "bills": {"ptp/1e-2": {"Q": 7227, "T": 53695809.33964084, "T_den": null, "T_num": null, "assurance_grade": "S2", "c_post": "UNPRICED", "cli_board": "ptp", "cost_basis": "MODEL", "state": "native_synthesis"}}}
