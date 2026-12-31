@@ -30,6 +30,7 @@ jobs:
         run: |
           git config user.name "sprint9-oracle"
           git config user.email "sprint9-oracle@users.noreply.github.com"
-          git add sprint9/out sprint9/ci_work || true
+          git add sprint9/out || true
+          if [ -d sprint9/ci_work ]; then git add sprint9/ci_work; fi
           git commit -m "oracle: ${{ inputs.mode }} $(date -u +%H%M%S)" || true
           git push
