@@ -66,9 +66,9 @@ def price_docs(ok, lines, outpath, rawdir=None):
 
 def cli_doc(doc):
     if 'request' in doc and doc['request'].get('mode') == 'PhaseTripleProduct':
-        d = dict(doc['request'])
+        d = {k: v for k, v in doc.items() if k in ('board', 'delta', 'experiment', 'head', 'phaseProductEntry', 'power_order', 'request', 'submitted')}
+        d.setdefault('board', 'ptp')
         d['submitted'] = copy.deepcopy(doc.get('submitted', {}))
-        d['board'] = 'ptp'
         return d
     if 'request' in doc:
         d = dict(doc)
