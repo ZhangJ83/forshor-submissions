@@ -1,0 +1,21 @@
+{
+  "policy": {
+    "assuranceGrade": "S2",
+    "bands": 26,
+    "board": "pp",
+    "boards": [
+      "pp",
+      "full"
+    ],
+    "digest": "e56d5c9d23a0007c3b2e02c875d0b3151fa3d97d727ce993776499dd7b9124a4",
+    "mode": "PhaseProduct",
+    "qualtranAgree": true,
+    "qualtranChecked": true,
+    "sealSha256": "6699cd05961bdd09f2a24c4b277bda8c4a73e04bd5656f48ba9b2601e29eb516",
+    "sourceFormat": "policy.json",
+    "tree": true
+  },
+  "schema": "forshor.rust-policy-verification/v1",
+  "summarySha256": null,
+  "verified": true
+}
