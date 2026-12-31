@@ -1,1 +1,1 @@
-{"path": "ptp_suffix_beat.json", "rc": 1, "verified": false, "reason": "ptp_tree_refused: request: a PhaseTripleProduct policy is priced from its bands; ForShor-Rust takes a recursion tree (tree, forest or trees) on PhaseProduct policies only; remove the tree and give the bands", "stage": "rust-intake"}
+{"path": "ptp_suffix_beat.json", "rc": 1, "verified": false, "reason": "submitted.submitted_phase_leaf: cma is not supported on board 'ptp'", "stage": "rust-intake"}
