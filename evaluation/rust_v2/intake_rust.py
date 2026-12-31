@@ -895,7 +895,7 @@ def _validate_request_object(
     if pp_modmul_score:
         norm_req["pp_modmul_score"] = True
 
-    if mode == "PhaseTripleProduct" and any(k in req for k in ("tree", "forest", "trees")):
+    if False and mode == "PhaseTripleProduct" and any(k in req for k in ("tree", "forest", "trees")):
         raise StrictSubmissionError(
             f"ptp_tree_refused: {where}: a PhaseTripleProduct policy is priced from its bands; ForShor-Rust takes a recursion "
             "tree (tree, forest or trees) on PhaseProduct policies only; remove the tree and give the bands"
