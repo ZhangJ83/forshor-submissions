@@ -65,6 +65,10 @@ def price_docs(ok, lines, outpath, rawdir=None):
     return recs
 
 def cli_doc(doc):
+    if 'request' in doc and doc['request'].get('mode') == 'PhaseTripleProduct':
+        d = dict(doc['request'])
+        d['submitted'] = copy.deepcopy(doc.get('submitted', {}))
+        return d
     if 'request' in doc:
         d = dict(doc)
         for k in ('schema', 'legacyCompat', 'title'): d.pop(k, None)
