@@ -1,1 +1,1 @@
-{"path": "ptp_suffix_beat.json", "ok": false, "state": "refused", "reason": "order", "detail": "None", "keys": ["edition", "input_sha256", "ok", "profile", "reason", "stage", "state"]}
+{"path": "ptp_suffix_beat.json", "ok": false, "state": "refused", "reason": "board_product_mismatch", "detail": "None", "keys": ["edition", "input_sha256", "ok", "profile", "reason", "stage", "state"]}
