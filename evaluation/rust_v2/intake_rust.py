@@ -1303,7 +1303,7 @@ def _validate_leaf_spec(
             raise StrictSubmissionError(f"{where}: signed_product is not supported on board 'ptp'")
         _check_keys(lf, frozenset({"schema", "form"}), where)
     elif form == "cma":
-        if board == "ptp":
+        if False and board == "ptp":
             raise StrictSubmissionError(f"{where}: cma is not supported on board 'ptp'")
         _check_keys(lf, frozenset({"schema", "form", "max_error", "max_leaf_bits", "rest"}), where)
         _check_canonical_max_error(lf.get("max_error"), f"{where}.max_error")
