@@ -68,6 +68,7 @@ def cli_doc(doc):
     if 'request' in doc and doc['request'].get('mode') == 'PhaseTripleProduct':
         d = dict(doc['request'])
         d['submitted'] = copy.deepcopy(doc.get('submitted', {}))
+        d['board'] = 'ptp'
         return d
     if 'request' in doc:
         d = dict(doc)
