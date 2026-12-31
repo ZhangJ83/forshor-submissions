@@ -1,0 +1,6 @@
+{
+  "refused": true,
+  "fault": "verdict",
+  "stage": "rust-intake",
+  "reason": "title must be a non-empty string of at most 120 characters"
+}
