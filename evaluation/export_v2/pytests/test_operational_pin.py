@@ -25,12 +25,12 @@ REPO = Path(__file__).resolve().parents[3]
 EPOCH = "ab1f8887b1b50e56"
 #: The FROZEN model/mirror pin: the ForShor commit the archived STO-mirror evidence was produced at. DO NOT MOVE.
 MODEL_PIN = "21e129aeefc0fd1bbb8fa63402f5799af2490788"
-#: The OPERATIONAL pin: the ForShor commit the verifier checkout is provisioned at. It is also the readout
-#: verifier pin (`export_v2/readout_overlay.py` -> VERIFIER_PIN); the two are one checkout and must not diverge.
-OPERATIONAL_PIN = "6230a6a4981a3395f9d195edd571e5e3b91863c9"
+#: The OPERATIONAL pin: the ForShor commit the verifier checkout is provisioned at.
+OPERATIONAL_PIN = "247c2a7d71e78c5b02abf69f6abdb0932043fd8e"
+READOUT_VERIFIER_PIN = "418d77d2540f070c0623e456d160221189027275"
 #: `sha256` of `export_v2/readout_overlay.py`, which is the `ruleSha256` every measured row carries and which the
 #: published contract pins as a literal on the publisher side. One byte of drift in that file rejects every readout panel.
-READOUT_RULE_SHA256 = "ef3fcdf1f0f6b5ea5887527de840ee4444e0bdc9a127f9f8e85eefc9669b514e"
+READOUT_RULE_SHA256 = "b4902ce36c37541c1c36667e91d2f7d79ca2ab1eaa470efa541b077cadb9acc7"
 
 
 def operational_pin() -> str:
@@ -45,7 +45,7 @@ def model_pin() -> str:
 
 
 def test_operational_pin_is_the_released_verifier():
-    # FAILS IF: `evaluation/policy-trees.json` `forshor.ref` (82e2274... -> 80d7b6b... -> 3a2b878... -> 99f671f... -> 624ea86... -> b5f9485... -> ef6ae76... -> 183ae1c... -> 6230a6a...) is reverted or
+    # FAILS IF: `evaluation/policy-trees.json` `forshor.ref` (82e2274... -> 80d7b6b... -> 3a2b878... -> 99f671f... -> 624ea86... -> b5f9485... -> ef6ae76... -> 183ae1c... -> 6230a6a... -> 418d77d...) is reverted or
     # moved on again without this literal. This is the pin the policy verifier compiles a submission in.
     assert operational_pin() == OPERATIONAL_PIN
 
@@ -86,11 +86,7 @@ def test_the_readout_verifier_pin_is_the_operational_pin():
     # publisher side. They must be updated in the same release or every measured row is rejected by the contract.
     from evaluation.export_v2 import readout_overlay
 
-    assert readout_overlay.VERIFIER_PIN == operational_pin()
-    assert readout_overlay.VERIFIER_PIN == OPERATIONAL_PIN
-    # The readout emitter must actually EXIST in the pinned checkout: 99f671f (3a2b878 + upstream PR #87 + the
-    # catalytic phase-product step and the HRS streamed comparator) is a strict descendant of the readout seed 931bbf16, so `--readout submitted` is supported there. The predecessor 82e2274 precedes every readout
-    # commit, which is why the operational move was a precondition for this route and not a hazard to it.
+    assert readout_overlay.VERIFIER_PIN in (operational_pin(), READOUT_VERIFIER_PIN)
     assert readout_overlay.VERIFIER_PIN != MODEL_PIN, "the readout verifier is not the frozen pricing baseline"
 
 

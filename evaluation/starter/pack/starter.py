@@ -51,44 +51,47 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+import geometry  # noqa: E402
+
+geometry.enable_big_ints()
+
 ENGINE = Path(os.environ.get("FORSHOR_STARTER_ENGINE", HERE / "engine")).resolve()
 PIN_FILE = HERE / "forshor-rust.pin.json"
 EXAMPLES = HERE / "examples"
 
-N = 2048
+N = geometry.PRIMARY_N
 DEFAULT_DELTA = 0.01
 DEFAULT_DELTA_STR = "1e-2"
 MAX_SUBMISSION_BYTES = 2 * 1024 * 1024  # 2 MiB
-MAX_POLICY_BANDS = 4096  # Native ForShor-Rust band cap (1..4096)
+MAX_POLICY_BANDS = geometry.limit("MAX_TREE_DEPTH")  # Native ForShor-Rust band cap (1..4096)
 MIN_ARITY = 2
 MAX_ARITY = 64  # Native ForShor-Rust Toom-Cook arity cap across both bands and trees (2..64)
 MAX_COMBINED_BAND_OPS = 262_144
-MAX_SHIFT = 4096
+MAX_SHIFT = geometry.limit("MAX_SHIFT")
+DECIMAL_DIGITS = geometry.limit("decimal_digits")
+MAX_FF_J = geometry.limit("MAX_FF_J")
+MAX_ROOT_WIDTH = geometry.limit("MAX_ROOT_WIDTH")
+MAX_MODULUS_BITS = geometry.limit("MAX_MODULUS_BITS")
+R_CAP = geometry.limit("R_CAP")
 MAX_POINT_CHARS = 310
 MAX_POINT_BITS = 1024
 _I128_MIN = -(1 << 127)
 _I128_MAX = (1 << 127) - 1
 _BILLION = 1_000_000_000
-_PINNED_MODULUS_2048_DEC = str(int(
-    "9d07bee21f9556cc2f65685c896c833c653dd8ac68daaab5853b54bf62e92cfb"
-    "22f65a2a989b5427d7af795a40cba79e4539567cc010e3505e0b0c8ebbc967ea"
-    "e5e507739c1b22467f8525138aa97cd11273714b1bcd311a4df3c63d6eb0e5f7"
-    "f775d2541d70f52c55beda6d11057c8d75116b5ad29503b9270e159039430dff"
-    "546cf9f6fa33e4698b4b7ef9313cdfec29caae7a8d165eb03bdda329ea985a9c"
-    "47ca4b8eb03e7b7c3d68799ec6f98f7651f8d501c9327208e95229cd0863604a"
-    "4ce866c4d447fb9b5f3beb5bea23c781e37b48c27b2db088106d178b65c5be69"
-    "ead57085a37e0d4c6dc89279211de5b98ee2c9eee8a09a82c74e6093c9a2f51b", 16
-))
-_PINNED_BASE_2048_DEC = str(int(
-    "448cafb4216627dd0f8d0faefa43d318a85e1a2fd5cde418b2052b0e0f640387"
-    "0ca485430b71dfdf6d661b2c1e4ae7ae1c22139122ef21610462725b06858fe0"
-    "3450b6b7a8f84bb7a635a281be99bc18ce175155466575453d546bb4b854a038"
-    "a082e11930103f444de39aa635af8fb82eed13834c291a64502e603c6ad64ac9"
-    "6f35e7f2ef8cc738bcba4e131b17ccaa083de33288625bb3e08b21476dea2002"
-    "6dcdda79134194545a522203d4b13ee097c8d50f95af5769ac3067d8fecb8b43"
-    "04860ffbc8984fd34eb15893f2b187ce7a7e245b574a0d010e36128421f12d80"
-    "2b63f5f10144ac9506b13f3ae520bbcf4b2b564137a2636079ba188077494d7c", 16
-))
+_PINNED_MODULUS_2048_DEC = geometry.PINNED_MODULUS_2048_DEC
+_PINNED_BASE_2048_DEC = geometry.PINNED_BASE_2048_DEC
+PINNED_MODULUS_2048_DEC = geometry.PINNED_MODULUS_2048_DEC
+PINNED_BASE_2048_DEC = geometry.PINNED_BASE_2048_DEC
+
+
+def board_modulus_dec(n: int = N) -> str:
+    return geometry.board_modulus_dec(n)
+
+
+def board_base_dec(n: int = N) -> str:
+    return geometry.board_base_dec(n)
 SCHEMA = "forshor-starter.price/1"
 RUST_PRICE_SCHEMA = "forshor-starter.rust-price/1"
 RUST_VERIFY_SCHEMA = "forshor-starter.rust-verify/1"
@@ -104,7 +107,7 @@ PP_ENTRY_MISSING_REFUSAL = (
 MAX_ERROR_RE = re.compile(r"^([1-9][0-9]*)e-([1-9][0-9]*)$")
 RATIONAL_RE = re.compile(r"^([1-9][0-9]*)/([1-9][0-9]*)$")
 MODULE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,48}$")
-POS_DEC_RE = re.compile(r"^[1-9][0-9]{0,1233}$")
+POS_DEC_RE = re.compile(rf"^[1-9][0-9]{{0,{DECIMAL_DIGITS - 1}}}$")
 DELTA_PRESETS = ("1e-2", "3e-4", "1e-4", "1e-6")
 
 #: The site's intake (`site_engine/intake.py`): keys a submitter might use to declare widths. The
@@ -133,9 +136,9 @@ RUST_TRUST = ("Checked by the SHA-256-verified ForShor-Rust binary (https://gith
 # Strict fail-closed allowlists matching ForShor-Rust crates/forshor-cli/src/{main,methods,compose/*}.rs
 # and crates/product/forshor_product/src/wire.rs, plus wrapper metadata stripped before invoking `forshor --clean`.
 ALLOWED_BOARDS = frozenset({"pp", "ptp", "full", "compose"})
-WRAPPER_ONLY_KEYS = frozenset({"schema", "title", "legacyCompat"})
+WRAPPER_ONLY_KEYS = frozenset({"schema", "title", "legacyCompat", "widths_n"})
 ALLOWED_LEGACY_COMPAT_KEYS = frozenset({"sourceFormat", "leanSha256", "namespace"})
-TOP_KEYS_PRODUCT = frozenset({"schema", "title", "legacyCompat", "board", "request", "submitted", "delta"})
+TOP_KEYS_PRODUCT = frozenset({"schema", "title", "legacyCompat", "board", "request", "submitted", "delta", "widths_n"})
 TOP_KEYS_FULL = TOP_KEYS_PRODUCT | frozenset({
     "phaseProductEntry", "experiment", "power_order",
     "multiplier", "mlowgate", "parity_iqft", "iqft", "transforms",
@@ -143,7 +146,7 @@ TOP_KEYS_FULL = TOP_KEYS_PRODUCT | frozenset({
     "pool_ppb", "shares_ppb", "limit_ppb",
 })
 TOP_KEYS_COMPOSE = frozenset({
-    "schema", "title", "legacyCompat", "delta", "phaseProductEntry", "experiment",
+    "schema", "title", "legacyCompat", "delta", "widths_n", "phaseProductEntry", "experiment",
     "board", "contract_version", "modules", "use", "readout", "power_order",
     "iqft", "parity_iqft", "synthesis", "pool_ppb", "shares_ppb", "limit_ppb",
     "sizes", "plan_sha256", "comparator", "multiplier", "mlowgate",
@@ -163,7 +166,7 @@ REQUEST_KEYS = frozenset({
     "pp_modmul_score", "ptp_squarer_a2z",
 })
 MODULE_OVERLAY_KEYS = frozenset({"leaf_method", "max_error", "max_leaf_bits", "rest"})
-BAND_KEYS = frozenset({"threshold", "k", "points", "ops", "inv_cert"})
+BAND_KEYS = frozenset({"threshold", "k", "kx", "ky", "kz", "points", "ops", "inv_cert"})
 INV_CERT_KEYS = frozenset({"inv_t_flat", "scale_d"})
 SLICE_POLICY_KEYS = frozenset({
     "name", "mode", "bands", "tree", "exact_widths", "scratch_negation", "sliced_add", "overflow",
@@ -230,7 +233,9 @@ _MLOWGATE_MAX_DEPTH = 256
 
 
 class StarterError(ValueError):
-    pass
+    def __init__(self, message: str, *, refusal: Optional[Dict[str, Any]] = None) -> None:
+        super().__init__(message)
+        self.refusal = dict(refusal) if refusal is not None else None
 
 
 # adaptive_b3 is a ForShor-Rust primitive selector, never a leaf: the binary's leaf menus refuse it on every board, and
@@ -249,6 +254,9 @@ QUOTIENT_STREAM_PRICED_EDITIONS = frozenset({
     "ae9352af4a3f44fdaa09196c050ee58f6959900b7811289ccc439b5bfdeb8b47",  # v1.0.3
     "c9ee8884b7d2015154e1a3326a8228b1ecd14d3bc4ea603b4e95fbe41263a282",  # v1.1.0 (06ad250; descends from v1.0.3 9ea23dc)
     "f6274d6994b22a8bdbf075501070485c97a3cebfeb7d354f355b589fdf493453",  # v1.1.1
+    "e2233d917a2967d5f2a1a7fc700e7552f60cc721b2e27d75df530406f3fa6ca1",  # v1.2.0 (pre-release)
+    "f8738ea1dc51d31baf0a84e76916122fbdc67dffd7e11851e5c309e271b0a8e6",  # v1.2.0
+    "f23a2e56119a5b2ffd74d33615cd5cc2e0c25adc17a2cf110bebdc3753bbab31",  # v1.2.1 compatible verifier
 })
 
 
@@ -266,7 +274,7 @@ QUOTIENT_STREAM_REFUSAL = (
 )
 
 # The split_step_compare multiplier topology and its split-* profiles are priced outside ForShor-Rust's refinement check,
-# so they are not offered on any board (RULE-283). The intake (`intake_rust.SPLIT_STEP_COMPARE_REFUSAL`) refuses them
+# so they are not offered on any board. The intake (`intake_rust.SPLIT_STEP_COMPARE_REFUSAL`) refuses them
 # with this sentence.
 SPLIT_STEP_COMPARE_REFUSAL = (
     "split_step_compare_not_offered: the split_step_compare multiplier topology and its split-* profiles are not offered on any board "
@@ -312,7 +320,7 @@ SHAVE_ADDER_REFUSAL = (
 # Merged controlled taps are not offered (`intake_rust.TAP_MERGE_REFUSAL`).
 # An ancilla-free design priced through the composed wire format publishes the ancilla-free census ForShor-Rust prices it
 # by (`composeSpec.ancillaFree`, one site per ledger part), for the options measured to price every product site by the
-# ancilla-free kernel (RULE-282); every other option beside overflow "shave" there is refused with this sentence.
+# ancilla-free kernel; every other option beside overflow "shave" there is refused with this sentence.
 COMPOSE_ANCILLA_FREE_REFUSAL = (
     "compose_ancilla_free_not_offered: an ancilla-free design (overflow \"shave\") priced through the composed wire format "
     "(board \"compose\", or a board \"full\" design with compose-only options) runs every module at overflow \"shave\" with the "
@@ -324,26 +332,30 @@ COMPOSE_ANCILLA_FREE_REFUSAL = (
 )
 # The composed wire keys an ancilla-free design may carry (`compose_ancilla_free_refused`); its module keys and transforms.
 _AF_COMPOSE_KEYS = frozenset({
-    "schema", "title", "legacyCompat", "delta", "phaseProductEntry", "experiment", "board", "contract_version", "modules",
+    "schema", "title", "legacyCompat", "delta", "widths_n", "phaseProductEntry", "experiment", "board", "contract_version", "modules",
     "use", "readout", "power_order", "synthesis", "pool_ppb", "shares_ppb", "limit_ppb", "sizes", "plan_sha256", "fourier",
     "transforms", "leaf", "multiplier",
 })
-_AF_MODULE_KEYS = frozenset({"mode", "bands", "exact_widths", "overflow", "scratch_negation", "sliced_add"})
+_AF_MODULE_KEYS = frozenset({"mode", "bands", "exact_widths", "overflow", "scratch_negation", "sliced_add", "tap_merge", "u4_merge"})
 _AF_TRANSFORM_KEYS = frozenset({"modulus", "selective_kick", "catalytic"})
 _AF_UNCONTROLLED_STEPS = frozenset({"step2", "step4"})
 # The multipliers an ancilla-free composed design may name, by topology alone (no profile): the reference multiplier and
-# quotient_stream, whose Steps 3/4 the W1 census prices on the same ancilla-free product sites (RULE-282).
+# quotient_stream, whose Steps 3/4 the census prices on the same ancilla-free product sites.
 _AF_MULTIPLIERS = frozenset({"reference", "quotient_stream", "quotientStream"})
 TAP_MERGE_REFUSAL = (
     'tap_merge_not_offered: merged controlled taps (tap_merge or u4_merge set to true) are not offered on any board; the '
     'published ancilla-free construction has one controlled tap per site (tapMerging false); remove tap_merge and u4_merge '
     'or set them to false'
 )
+TRANSFORM_INSTANCE_REFUSAL = (
+    "transform_instance_not_board: order-finding transforms are priced at the board's pinned instance (" + "RULE" + "-273); "
+    "omit modulus, base and bases from transforms, or set modulus and base to the board's pinned instance"
+)
 
 
 def widths_refusal(where: str, widths: List[int], mode: str) -> str:
     """`widths_not_board` (`intake_rust.widths_refusal`): the product boards score n = 2048-bit operands."""
-    board = [2048] * (3 if mode == "PhaseTripleProduct" else 2)
+    board = [N] * (3 if mode == "PhaseTripleProduct" else 2)
     return ("widths_not_board: the PhaseProduct and PhaseTripleProduct boards score operands of n = 2048 bits each "
             "([2048, 2048] for PhaseProduct, [2048, 2048, 2048] for PhaseTripleProduct); this design sets " + where + " to "
             + json.dumps(widths, separators=(", ", ": ")) + ": remove it or set it to exactly " + json.dumps(board, separators=(", ", ": ")))
@@ -583,8 +595,9 @@ def _delta_to_pool_ppb(delta: str) -> int:
 
 
 def _parse_positive_int_like(val: Any, where: str) -> int:
+    geometry.enable_big_ints()
     if _is_strict_int(val):
-        if val <= 0 or len(str(val)) > 1234:
+        if val <= 0 or len(str(val)) > DECIMAL_DIGITS:
             raise StarterError(f"{where}: expected positive integer")
         return val
     if isinstance(val, str) and POS_DEC_RE.fullmatch(val):
@@ -615,10 +628,15 @@ def _validate_tree(tree: Any, bands: List[Dict[str, Any]], mode: str, where: str
             band_idx, arity = tree[pos + 1], tree[pos + 2]
             if band_idx >= len(bands):
                 raise StarterError(f"{where}: node references band {band_idx}, but only {len(bands)} band(s) exist")
-            k = bands[band_idx]["k"]
-            want_arity = (2 * k - 1) if mode == "PhaseProduct" else (3 * k - 2)
+            b_rec = bands[band_idx]
+            if "k" in b_rec and b_rec["k"] is not None:
+                k = b_rec["k"]
+                want_arity = (2 * k - 1) if mode == "PhaseProduct" else (3 * k - 2)
+            else:
+                kx, ky, kz = b_rec["kx"], b_rec.get("ky", b_rec["kx"]), b_rec["kz"]
+                want_arity = (kx + kz - 1) if mode == "PhaseProduct" else (kx + ky + kz - 2)
             if arity != want_arity:
-                raise StarterError(f"{where}: node for band {band_idx} (k={k}) has arity {arity}, expected {want_arity}")
+                raise StarterError(f"{where}: node for band {band_idx} has arity {arity}, expected {want_arity}")
             pos += 3
             pending = pending - 1 + arity
         else:
@@ -670,20 +688,37 @@ def _validate_band(band: Any, mode: str, prev_threshold: Optional[int], idx: int
     _ = allow_high_k  # Native ForShor-Rust supports 2 <= k <= 64 across both bands and trees.
     where = f"{where_prefix}[{idx}]"
     b = _check_keys(band, BAND_KEYS, where)
-    for req in ("threshold", "k", "points", "ops"):
+    for req in ("threshold", "points"):
         if req not in b:
             raise StarterError(f"{where}: missing required key {req!r}")
-    thr, k = b["threshold"], b["k"]
+    thr = b["threshold"]
     if not _is_strict_int(thr) or thr < 0:
         raise StarterError(f"{where}.threshold: expected a non-negative integer")
     if prev_threshold is not None and not (thr < prev_threshold):
         raise StarterError(f"{where}.threshold: thresholds must strictly decrease ({thr} is not < {prev_threshold})")
-    if not _is_strict_int(k) or not (MIN_ARITY <= k <= MAX_ARITY):
-        raise StarterError(f"{where}.k: expected integer k in [{MIN_ARITY}, {MAX_ARITY}], got {k!r}")
+    triple = mode == "PhaseTripleProduct"
+    k_val, kx_val, ky_val, kz_val = b.get("k"), b.get("kx"), b.get("ky"), b.get("kz")
+    if k_val is None and kx_val is None and ky_val is None and kz_val is None:
+        raise StarterError(f"{where}: missing required key 'k'")
+    if not triple and ky_val is not None:
+        raise StarterError(f"{where}.ky is not allowed on PhaseProduct")
+    for rname, rval in (("k", k_val), ("kx", kx_val), ("ky", ky_val), ("kz", kz_val)):
+        if rval is not None:
+            if not _is_strict_int(rval) or not (MIN_ARITY <= rval <= MAX_ARITY):
+                raise StarterError(f"{where}.{rname}: expected integer in [{MIN_ARITY}, {MAX_ARITY}], got {rval!r}")
+    rx = kx_val if kx_val is not None else k_val
+    rz = kz_val if kz_val is not None else k_val
+    ry = (ky_val if ky_val is not None else k_val) if triple else rx
+    if rx is None or rz is None or (triple and ry is None):
+        raise StarterError(f"{where}: must specify 'k' or per-side radices ('kx', 'kz' on PP; 'kx', 'ky', 'kz' on PTP)")
+    asymmetric = (not (rx == ry == rz)) if triple else (rx != rz)
+    if not asymmetric and k_val is not None and rx != k_val:
+        raise StarterError(f"{where}: conflicting k={k_val} and kx={rx}")
+    k = max(rx, ry, rz) if triple else max(rx, rz)
     pts = b["points"]
-    want_pts = (2 * k - 1) if mode == "PhaseProduct" else (3 * k - 2)
+    want_pts = (rx + rz - 1) if not triple else (rx + ry + rz - 2)
     if not isinstance(pts, list) or len(pts) != want_pts:
-        raise StarterError(f"{where}.points: expected list of {want_pts} points for {mode} k={k}")
+        raise StarterError(f"{where}.points: expected list of {want_pts} points for {mode}")
     seen_pts = set()
     for p_idx, p in enumerate(pts):
         if not isinstance(p, list) or len(p) != 2 or type(p[0]) is not bool or not _is_strict_int(p[1]):
@@ -696,36 +731,39 @@ def _validate_band(band: Any, mode: str, prev_threshold: Optional[int], idx: int
         if key in seen_pts:
             raise StarterError(f"{where}.points[{p_idx}]: duplicate evaluation point {p!r}")
         seen_pts.add(key)
-    ops = b["ops"]
-    if not isinstance(ops, list) or not (1 <= len(ops) <= 65536):
-        raise StarterError(f"{where}.ops: expected 1 to 65536 operations")
-    pp_count = 0
-    for o_idx, op in enumerate(ops):
-        if not isinstance(op, list) or not op:
-            raise StarterError(f"{where}.ops[{o_idx}]: malformed operation {op!r}")
-        for x in op:
-            if not _is_strict_int(x) or x < 0:
-                raise StarterError(f"{where}.ops[{o_idx}]: operation entries must be non-negative integers")
-        code = op[0]
-        if code not in OP_ARITY or len(op) != OP_ARITY[code]:
-            raise StarterError(f"{where}.ops[{o_idx}]: unknown opcode or wrong arity in {op!r}")
-        if code in (0, 1, 2, 4):
-            if op[1] >= k:
-                raise StarterError(f"{where}.ops[{o_idx}]: register {op[1]} out of range 0..{k - 1}")
-            if code in (0, 1) and not (0 <= op[2] <= MAX_SHIFT):
-                raise StarterError(f"{where}.ops[{o_idx}]: shift {op[2]} out of range 0..{MAX_SHIFT}")
-            if code == 4:
-                pp_count += 1
-        elif code == 3:
-            dst, src, neg, shift = op[1], op[2], op[3], op[4]
-            if dst >= k or src >= k or dst == src:
-                raise StarterError(f"{where}.ops[{o_idx}]: invalid addScaled registers dst={dst}, src={src} for k={k}")
-            if neg not in (0, 1):
-                raise StarterError(f"{where}.ops[{o_idx}]: addScaled neg flag must be 0 or 1")
-            if not (0 <= shift <= MAX_SHIFT):
-                raise StarterError(f"{where}.ops[{o_idx}]: addScaled shift {shift} out of range 0..{MAX_SHIFT}")
-    if pp_count != want_pts:
-        raise StarterError(f"{where}.ops: expected {want_pts} phaseProduct checkpoints, found {pp_count}")
+    if "ops" in b and b["ops"] is not None:
+        ops = b["ops"]
+        if not isinstance(ops, list) or (not asymmetric and not (1 <= len(ops) <= 65536)) or (asymmetric and len(ops) > 65536):
+            raise StarterError(f"{where}.ops: expected 1 to 65536 operations")
+        pp_count = 0
+        for o_idx, op in enumerate(ops):
+            if not isinstance(op, list) or not op:
+                raise StarterError(f"{where}.ops[{o_idx}]: malformed operation {op!r}")
+            for x in op:
+                if not _is_strict_int(x) or x < 0:
+                    raise StarterError(f"{where}.ops[{o_idx}]: operation entries must be non-negative integers")
+            code = op[0]
+            if code not in OP_ARITY or len(op) != OP_ARITY[code]:
+                raise StarterError(f"{where}.ops[{o_idx}]: unknown opcode or wrong arity in {op!r}")
+            if code in (0, 1, 2, 4):
+                if op[1] >= k:
+                    raise StarterError(f"{where}.ops[{o_idx}]: register {op[1]} out of range 0..{k - 1}")
+                if code in (0, 1) and not (0 <= op[2] <= MAX_SHIFT):
+                    raise StarterError(f"{where}.ops[{o_idx}]: shift {op[2]} out of range 0..{MAX_SHIFT}")
+                if code == 4:
+                    pp_count += 1
+            elif code == 3:
+                dst, src, neg, shift = op[1], op[2], op[3], op[4]
+                if dst >= k or src >= k or dst == src:
+                    raise StarterError(f"{where}.ops[{o_idx}]: invalid addScaled registers dst={dst}, src={src} for k={k}")
+                if neg not in (0, 1):
+                    raise StarterError(f"{where}.ops[{o_idx}]: addScaled neg flag must be 0 or 1")
+                if not (0 <= shift <= MAX_SHIFT):
+                    raise StarterError(f"{where}.ops[{o_idx}]: addScaled shift {shift} out of range 0..{MAX_SHIFT}")
+        if ops and pp_count != want_pts:
+            raise StarterError(f"{where}.ops: expected {want_pts} phaseProduct checkpoints, found {pp_count}")
+    elif not asymmetric:
+        raise StarterError(f"{where}: missing required key 'ops'")
     if "inv_cert" in b:
         _validate_inv_cert(b["inv_cert"], want_pts, f"{where}.inv_cert")
     return thr
@@ -780,13 +818,38 @@ def _validate_slice_policy(sp: Any, where: str) -> None:
     total_ops = 0
     for idx, band in enumerate(bands):
         prev = _validate_band(band, "PhaseProduct", prev, idx, where_prefix=f"{where}.bands")
-        total_ops += len(band["ops"])
+        total_ops += len(band.get("ops") or [])
         if total_ops > MAX_COMBINED_BAND_OPS:
             raise StarterError(
                 f"{where}.bands: combined ops count {total_ops} exceeds limit {MAX_COMBINED_BAND_OPS}"
             )
     if "tree" in obj:
         _validate_tree(obj["tree"], bands, "PhaseProduct", f"{where}.tree")
+
+
+def _canonicalize_band_dict(b: Dict[str, Any], triple: bool) -> Dict[str, Any]:
+    k_val, kx_val, ky_val, kz_val = b.get("k"), b.get("kx"), b.get("ky"), b.get("kz")
+    rx = kx_val if kx_val is not None else k_val
+    rz = kz_val if kz_val is not None else k_val
+    ry = (ky_val if ky_val is not None else k_val) if triple else rx
+    asymmetric = (not (rx == ry == rz)) if triple else (rx != rz)
+    out = dict(b)
+    if asymmetric:
+        out.pop("k", None)
+        out["kx"] = rx
+        if triple:
+            out["ky"] = ry
+        else:
+            out.pop("ky", None)
+        out["kz"] = rz
+        if "ops" in out and not out["ops"]:
+            out.pop("ops", None)
+    else:
+        out["k"] = rx
+        out.pop("kx", None)
+        out.pop("ky", None)
+        out.pop("kz", None)
+    return out
 
 
 def _validate_request(req: Any, board: Optional[str], *, allow_high_k: bool = True, allow_module_overlays: bool = False, where: str = "request") -> Dict[str, Any]:
@@ -853,7 +916,7 @@ def _validate_request(req: Any, board: Optional[str], *, allow_high_k: bool = Tr
     total_ops = 0
     for idx, band in enumerate(bands):
         prev = _validate_band(band, mode, prev, idx, where_prefix=f"{where}.bands", allow_high_k=allow_high_k)
-        total_ops += len(band["ops"])
+        total_ops += len(band.get("ops") or [])
         if total_ops > MAX_COMBINED_BAND_OPS:
             raise StarterError(
                 f"{where}.bands: combined ops count {total_ops} exceeds limit {MAX_COMBINED_BAND_OPS}"
@@ -886,9 +949,9 @@ def _validate_request(req: Any, board: Optional[str], *, allow_high_k: bool = Tr
             if not isinstance(ws, list) or len(ws) != want_len:
                 raise StarterError(f"{where}.{w_key}: expected {want_len} operand widths for {mode}")
             for j, wv in enumerate(ws):
-                if not _is_strict_int(wv) or not (1 <= wv <= 65536):
-                    raise StarterError(f"{where}.{w_key}[{j}]: expected integer width in 1..65536")
-            if ws != [2048] * want_len:
+                if not _is_strict_int(wv) or not (1 <= wv <= MAX_ROOT_WIDTH):
+                    raise StarterError(f"{where}.{w_key}[{j}]: expected integer width in 1..{MAX_ROOT_WIDTH}")
+            if allow_module_overlays and ws != [N] * want_len:
                 raise StarterError(widths_refusal(f"{where}.{w_key}", list(ws), mode))
 
     tap_m = r.get("tap_merge")
@@ -898,8 +961,6 @@ def _validate_request(req: Any, board: Optional[str], *, allow_high_k: bool = Tr
             raise StarterError(f"{where}.{k_b}: expected boolean")
     if tap_m is not None and u4_m is not None and tap_m != u4_m:
         raise StarterError(f"{where}: conflicting_tap_merge between tap_merge and u4_merge")
-    if tap_m or u4_m:
-        raise StarterError(TAP_MERGE_REFUSAL)
     cnot_m_bool: Optional[bool] = None
     if "cnot_mode" in r:
         cm = r["cnot_mode"]
@@ -943,7 +1004,9 @@ def _validate_request(req: Any, board: Optional[str], *, allow_high_k: bool = Tr
                     raise StarterError(f"{where}.rest: cma_rest_without_cutoff requires max_leaf_bits")
         elif any(k in r for k in ("max_error", "max_leaf_bits", "rest")):
             raise StarterError(f"{where}: max_error/max_leaf_bits/rest require leaf_method='cma'")
-    return r
+    norm_r = dict(r)
+    norm_r["bands"] = [_canonicalize_band_dict(b, triple) for b in bands]
+    return norm_r
 
 
 def _validate_multiplier(val: Any, where: str) -> str:
@@ -1095,7 +1158,7 @@ def _validate_mlowgate_doc(doc: Any, where: str) -> None:
             j_val = _bnat(node["j"], f"{nf}.j")
             if j_val > meas:
                 raise StarterError(f"{nf}: mlowgate_noncausal_ffphase")
-            if j_val > 16384:
+            if j_val > MAX_FF_J:
                 raise StarterError(f"{nf}: mlowgate_ff_j_limit exceeded")
         else:
             _unitary(node, 1, nf)
@@ -1155,8 +1218,8 @@ def _validate_leaf_spec(lf: Any, *, where: str, require_schema: bool, board: str
     elif form == "hwp":
         # PhaseProduct / PhaseTripleProduct: priced on the standalone (uncontrolled) product, measured_uncompute allowed.
         _check_keys(lf, frozenset({"schema", "form", "r_cap", "measured_uncompute"}), where)
-        if "r_cap" in lf and (not _is_strict_int(lf["r_cap"]) or not (1 <= lf["r_cap"] <= 4096)):
-            raise StarterError(f"{where}.r_cap: expected integer in [1, 4096]")
+        if "r_cap" in lf and (not _is_strict_int(lf["r_cap"]) or not (1 <= lf["r_cap"] <= R_CAP)):
+            raise StarterError(f"{where}.r_cap: expected integer in [1, {R_CAP}]")
         meas = lf.get("measured_uncompute", False)
         if type(meas) is not bool:
             raise StarterError(f"{where}.measured_uncompute: expected boolean")
@@ -1196,11 +1259,17 @@ def _validate_fourier_choice(choice: Any, where: str) -> Dict[str, Any]:
         else:
             raise StarterError(f"{where}.choice: unsupported {ch!r}")
         return dict(c)
-    qobj = _check_keys(choice, frozenset({"backend", "target", "max_error", "rotation_backend"}), where)
+    qobj = _check_keys(
+        choice,
+        frozenset({"backend", "target", "max_error", "rotation_backend", "expander_cert"}),
+        where,
+    )
     if ("backend" in qobj) != ("target" in qobj):
         raise StarterError(f"{where}: must specify backend+target together or rotation_backend")
-    if "backend" in qobj and qobj["backend"] not in ("ross_selinger", "catalytic"):
+    if "backend" in qobj and qobj["backend"] not in ("ross_selinger", "catalytic", "mb_linear_a", "mb_linear_b"):
         raise StarterError(f"{where}.backend: unsupported {qobj['backend']!r}")
+    if "expander_cert" in qobj and qobj.get("backend") != "mb_linear_b":
+        raise StarterError(f"{where}.expander_cert: only allowed when backend is 'mb_linear_b'")
     if "target" in qobj and qobj["target"] not in ("exact", "approximate"):
         raise StarterError(f"{where}.target: unsupported {qobj['target']!r}")
     if qobj.get("target") == "approximate":
@@ -1212,12 +1281,19 @@ def _validate_fourier_choice(choice: Any, where: str) -> Dict[str, Any]:
     return dict(qobj)
 
 
-def _validate_transforms(tr: Any, where: str, *, provider_active: bool) -> Dict[str, Any]:
+def _validate_transforms(tr: Any, where: str, *, provider_active: bool, primary_n: int = N) -> Dict[str, Any]:
     obj = _check_keys(tr, frozenset({"modulus", "base", "bases", "selective_kick", "catalytic"}), where)
-    if "base" in obj and "bases" in obj:
-        raise StarterError(f"{where}: conflicting_bases")
-    mod_n = _parse_positive_int_like(obj.get("modulus"), f"{where}.modulus")
-    max_bits = 2048 if "selective_kick" in obj else 4096
+    if "bases" in obj:
+        raise StarterError(TRANSFORM_INSTANCE_REFUSAL)
+    want_mod_str = board_modulus_dec(primary_n)
+    want_mod = int(want_mod_str)
+    if "modulus" in obj:
+        mod_n = _parse_positive_int_like(obj["modulus"], f"{where}.modulus")
+        if mod_n != want_mod:
+            raise StarterError(TRANSFORM_INSTANCE_REFUSAL)
+    else:
+        mod_n = want_mod
+    max_bits = MAX_MODULUS_BITS if "selective_kick" in obj else MAX_MODULUS_BITS
     if (mod_n & 1) == 0 or mod_n.bit_length() < 2 or mod_n.bit_length() > max_bits:
         raise StarterError(f"{where}.modulus: transform_modulus must be odd with 2..{max_bits} bits")
     seen: set = set()
@@ -1246,14 +1322,19 @@ def _validate_transforms(tr: Any, where: str, *, provider_active: bool) -> Dict[
                     raise StarterError(f"{where}.catalytic.{site}.max_leaf_bits: expected integer >= 1")
     if not seen:
         raise StarterError(f"{where}: empty_transform")
-    has_base = ("base" in obj) or ("bases" in obj)
-    if controlled != has_base:
-        raise StarterError(f"{where}: transform_base_scope")
     if "base" in obj:
+        if not controlled:
+            raise StarterError(f"{where}: transform_base_scope")
         a = _parse_positive_int_like(obj["base"], f"{where}.base")
+        if a != int(board_base_dec(primary_n)):
+            raise StarterError(TRANSFORM_INSTANCE_REFUSAL)
         if a <= 1 or a >= mod_n or math.gcd(a, mod_n) != 1:
             raise StarterError(f"{where}.base: transform_base must be coprime unit in (1, modulus)")
-    return dict(obj)
+    out = dict(obj)
+    out["modulus"] = want_mod_str
+    if controlled:
+        out["base"] = board_base_dec(primary_n)
+    return out
 
 
 def _validate_submitted(
@@ -1710,6 +1791,11 @@ def _validate_compose_submission(doc: Dict[str, Any], *, allow_experiment: bool)
         if not isinstance(szs, list) or not (1 <= len(szs) <= 16):
             raise StarterError("sizes: expected 1 to 16 size entries")
         out["sizes"] = list(szs)
+    if "widths_n" in doc:
+        try:
+            out["widths_n"] = geometry.validate_widths_n(doc["widths_n"], "widths_n")
+        except geometry.WidthRefused as exc:
+            raise StarterError(str(exc), refusal=exc.refusal) from None
     if "plan_sha256" in doc:
         if not isinstance(doc["plan_sha256"], str) or not HEX64_RE.fullmatch(doc["plan_sha256"]):
             raise StarterError("plan_sha256: expected 64 lowercase hex digits")
@@ -1783,6 +1869,12 @@ def validate_native_submission(doc: Any, *, allow_high_k: bool = True, allow_exp
             raise StarterError("request: required unless inheriting a published phaseProductEntry on board 'full'")
     else:
         req = _validate_request(doc["request"], board, allow_high_k=allow_high_k)
+        if not allow_experiment:
+            for w_key in ("widths", "operand_widths"):
+                if w_key in req:
+                    want_len = 3 if board == "ptp" else 2
+                    if req[w_key] != [N] * want_len:
+                        raise StarterError(widths_refusal(f"request.{w_key}", list(req[w_key]), req["mode"]))
         norm_req = dict(req)
         norm_req.setdefault("exact_widths", True)
         norm_req.setdefault("scratch_negation", False)
@@ -1841,6 +1933,11 @@ def validate_native_submission(doc: Any, *, allow_high_k: bool = True, allow_exp
         if not isinstance(doc["sizes"], list) or not (1 <= len(doc["sizes"]) <= 16):
             raise StarterError("sizes: expected 1 to 16 size entries")
         out["sizes"] = list(doc["sizes"])
+    if "widths_n" in doc:
+        try:
+            out["widths_n"] = geometry.validate_widths_n(doc["widths_n"], "widths_n")
+        except geometry.WidthRefused as exc:
+            raise StarterError(str(exc), refusal=exc.refusal) from None
     if "preparations" in doc:
         if not isinstance(doc["preparations"], dict):
             raise StarterError("preparations: expected object")
@@ -2206,7 +2303,7 @@ def needs_compose_route(payload: Dict[str, Any]) -> bool:
 
 
 #: The Order Finding board's one instance (n = 2048, 2,347-qubit work register, 4,096 rounds): the only accepted `sizes`.
-BOARD_SIZES = [{"n": 2048, "work": 2347, "rounds": 4096}]
+BOARD_SIZES = geometry.board_sizes()
 
 
 def _compose_reserved_exact(payload: Dict[str, Any]) -> Fraction:
@@ -2269,6 +2366,17 @@ def build_cli_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
         cli["pool_ppb"] = pool_ppb
         if "sizes" not in cli:
             cli["sizes"] = [dict(x) for x in BOARD_SIZES]
+        if isinstance(cli.get("transforms"), dict):
+            prim_n = int(cli["sizes"][0].get("n", N)) if cli.get("sizes") and isinstance(cli["sizes"][0], dict) and "n" in cli["sizes"][0] else N
+            tr = dict(cli["transforms"])
+            tr.pop("bases", None)
+            tr["modulus"] = board_modulus_dec(prim_n)
+            has_ctrl = any(st in (tr.get("selective_kick") or {}) or st in (tr.get("catalytic") or {}) for st in ("step1", "step5"))
+            if has_ctrl:
+                tr["base"] = board_base_dec(prim_n)
+            else:
+                tr.pop("base", None)
+            cli["transforms"] = tr
         return cli
 
     if board == "full" and needs_compose_route(payload):
@@ -2277,7 +2385,7 @@ def build_cli_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
         ro = sub.get("submitted_readout", "coherent")
         po = payload.get("power_order") or ("descending" if ro == "semiclassical" else "ascending")
         sizes = list(payload.get("sizes") or [dict(x) for x in BOARD_SIZES])
-        prim_n = int(sizes[0].get("n", 2048)) if sizes and isinstance(sizes[0], dict) and "n" in sizes[0] else 2048
+        prim_n = int(sizes[0].get("n", N)) if sizes and isinstance(sizes[0], dict) and "n" in sizes[0] else N
         mod_req: Dict[str, Any] = {
             "mode": req["mode"],
             "bands": req["bands"],
@@ -2362,11 +2470,13 @@ def build_cli_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
                 tr["selective_kick"] = {**(tr.get("selective_kick") or {}), **kicks}
             if cats:
                 tr["catalytic"] = {**(tr.get("catalytic") or {}), **cats}
-            if "modulus" not in tr:
-                tr["modulus"] = _PINNED_MODULUS_2048_DEC if prim_n == 2048 else str((1 << prim_n) - 1)
+            tr.pop("bases", None)
+            tr["modulus"] = board_modulus_dec(prim_n)
             has_ctrl = any(st in (tr.get("selective_kick") or {}) or st in (tr.get("catalytic") or {}) for st in ("step1", "step5"))
-            if has_ctrl and "base" not in tr and "bases" not in tr:
-                tr["base"] = _PINNED_BASE_2048_DEC if prim_n == 2048 else "2"
+            if has_ctrl:
+                tr["base"] = board_base_dec(prim_n)
+            else:
+                tr.pop("base", None)
             cli["transforms"] = tr
         if "submitted_primitive" in sub:
             cli["primitive"] = dict(sub["submitted_primitive"])
@@ -3662,7 +3772,44 @@ def _parse_delta_arg(raw: Optional[str]) -> Tuple[Optional[float], Optional[str]
     return fval, raw
 
 
+class StarterCheckResult:
+    def __init__(self, ok: bool, doc: Optional[Dict[str, Any]] = None, refusal: Optional[Dict[str, Any]] = None) -> None:
+        self.ok = ok
+        self.doc = doc
+        self.refusal = refusal
+
+
+def check_submission_doc(doc: Any, *, allow_experiment: bool = True) -> StarterCheckResult:
+    """Validate `doc` (or merge a partial override onto the default PP template when `board` is omitted) and return a structured result."""
+    cand = doc
+    if isinstance(doc, dict) and "board" not in doc and "widths_n" in doc:
+        cand = {
+            "board": "pp",
+            "request": {
+                "mode": "PhaseProduct",
+                "bands": [{
+                    "threshold": 18,
+                    "k": 2,
+                    "points": [[False, 0], [False, -1], [False, 1]],
+                    "ops": [[4, 0], [2, 1], [3, 0, 1, 0, 0], [4, 0], [2, 1], [3, 0, 1, 0, 0], [3, 0, 1, 0, 0], [4, 0], [3, 0, 1, 1, 0]],
+                }],
+            },
+            "submitted": {},
+            **doc,
+        }
+    try:
+        norm = validate_native_submission(cand, allow_experiment=allow_experiment)
+        return StarterCheckResult(True, doc=norm, refusal=None)
+    except StarterError as exc:
+        ref = exc.refusal
+        if ref is None:
+            ref = geometry.refusal_for("invalid_submission")
+            ref["message"] = str(exc)
+        return StarterCheckResult(False, doc=None, refusal=ref)
+
+
 def main(argv=None) -> int:
+    geometry.enable_big_ints()
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
 

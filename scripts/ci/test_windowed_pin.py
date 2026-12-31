@@ -39,6 +39,8 @@ class WindowedPin(unittest.TestCase):
         trees = json.loads((ROOT / "evaluation" / "policy-trees.json").read_text())
         self.assertEqual(windowed.FORSHOR, trees["forshor"]["ref"])
         self.assertRegex(windowed.TREE, r"^[0-9a-f]{40}$")
+        self.assertEqual(windowed.TREE, trees["forshor"]["tree"])
+        self.assertEqual(windowed.TREE, "4684d95bb1da0131bb818168e8e6f50e0223692c")
 
     def run_against(self, forshor, *, pinned):
         with tempfile.TemporaryDirectory() as d:

@@ -1,8 +1,9 @@
 {
   "state": "open",
-  "reason": "ForShor-Rust v1.1.1 release window is over: hosted verification is open.",
-  "updatedAt": "2026-12-30T02:24:04Z",
+  "reason": "ForShor-Rust v1.2.1 release window is over: hosted verification is open.",
+  "updatedAt": "2026-12-31T23:00:34Z",
   "windowingIntake": "open",
   "rustIntake": "staged",
-  "legacyLeanCompat": "open"
+  "legacyLeanCompat": "open",
+  "ppChain": "derive"
 }

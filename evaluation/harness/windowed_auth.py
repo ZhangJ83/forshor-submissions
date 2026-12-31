@@ -199,6 +199,7 @@ class TypedScopedResolver:
         self._contracts: List[SiteContract] = []
         self._by_id: Dict[str, SiteContract] = {}
         self._reverse_deps: Dict[str, Set[str]] = {}
+        self._verified_wire_tuples: Set[Tuple[int, Optional[int], Optional[bool], int, int]] = set()
 
     def register_provider(
         self,
@@ -283,24 +284,33 @@ class TypedScopedResolver:
                     f"provider {contract.provider_key!r} covered_dims={list(cov)}"
                 )
 
-        seen: Set[int] = set()
-        for op in contract.operands:
-            if op.width <= 0 or len(set(op.wires)) != len(op.wires):
-                raise ValueError(f"W07:operand-invalid: {op.name}")
-            if seen.intersection(op.wires):
-                raise ValueError(f"W07:operand-alias: {op.name}")
-            seen.update(op.wires)
-        if contract.control.wire is not None:
-            if contract.control.polarity is None or contract.control.wire in seen:
-                raise ValueError("W07:control-alias-or-polarity")
-            seen.add(contract.control.wire)
-        scratch_set = set(contract.cleanup.scratch_wires)
-        if len(scratch_set) != len(contract.cleanup.scratch_wires) or seen.intersection(scratch_set):
-            raise ValueError("W07:scratch-alias")
-        seen.update(scratch_set)
-        cat_set = set(contract.cleanup.catalyst_wires)
-        if len(cat_set) != len(contract.cleanup.catalyst_wires) or seen.intersection(cat_set):
-            raise ValueError("W07:catalyst-alias")
+        wire_key = (
+            id(contract.operands),
+            contract.control.wire,
+            contract.control.polarity,
+            id(contract.cleanup.scratch_wires),
+            id(contract.cleanup.catalyst_wires),
+        )
+        if wire_key not in self._verified_wire_tuples:
+            seen: Set[int] = set()
+            for op in contract.operands:
+                if op.width <= 0 or len(set(op.wires)) != len(op.wires):
+                    raise ValueError(f"W07:operand-invalid: {op.name}")
+                if seen.intersection(op.wires):
+                    raise ValueError(f"W07:operand-alias: {op.name}")
+                seen.update(op.wires)
+            if contract.control.wire is not None:
+                if contract.control.polarity is None or contract.control.wire in seen:
+                    raise ValueError("W07:control-alias-or-polarity")
+                seen.add(contract.control.wire)
+            scratch_set = set(contract.cleanup.scratch_wires)
+            if len(scratch_set) != len(contract.cleanup.scratch_wires) or seen.intersection(scratch_set):
+                raise ValueError("W07:scratch-alias")
+            seen.update(scratch_set)
+            cat_set = set(contract.cleanup.catalyst_wires)
+            if len(cat_set) != len(contract.cleanup.catalyst_wires) or seen.intersection(cat_set):
+                raise ValueError("W07:catalyst-alias")
+            self._verified_wire_tuples.add(wire_key)
         if not contract.cleanup.scratch_returned_zero or not contract.cleanup.catalyst_restored:
             raise ValueError("W07:dirty-cleanup")
         if contract.cleanup.transient_host not in ("fresh", "scratch", "unused"):
@@ -361,6 +371,22 @@ class TypedScopedResolver:
 # Composable Design + Windowing Pricer & Independent Qualtran QECGatesCost Replay
 # ---------------------------------------------------------------------------
 
+_LOCKED_EPOCH_VERIFIED: Optional[bool] = None
+
+
+def _verify_locked_engine_epoch() -> None:
+    global _LOCKED_EPOCH_VERIFIED
+    if _LOCKED_EPOCH_VERIFIED is True:
+        return
+    from export_v2 import epoch as _ep  # noqa: WPS433
+    from export_v2.canon import epoch_of  # noqa: WPS433
+
+    actual_epoch = epoch_of(_ep.model_of())
+    if actual_epoch != LOCKED_EPOCH:
+        raise ValueError(f"R:auth-schema: engine epoch mismatch {actual_epoch!r} != {LOCKED_EPOCH!r}")
+    _LOCKED_EPOCH_VERIFIED = True
+
+
 def _resolve_readout_synthesis_t(readout: str, synthesis: str) -> Tuple[int, Optional[float], bool]:
     """Return (readout_t, per_rotation_rate_or_none, engine_live_checked)."""
     pinned = PINNED_READOUT_SYNTHESIS_T[(readout, synthesis)]
@@ -369,11 +395,9 @@ def _resolve_readout_synthesis_t(readout: str, synthesis: str) -> Tuple[int, Opt
     rot_count = READOUT_ROTATIONS_COHERENT if readout == "coherent" else READOUT_ROTATIONS_SEMICLASSICAL
     eps = 1e-2 / rot_count
     try:
-        from export_v2 import epoch as _ep, fallback_overlay as fo  # noqa: WPS433
-        from export_v2.canon import epoch_of  # noqa: WPS433
+        from export_v2 import fallback_overlay as fo  # noqa: WPS433
 
-        if epoch_of(_ep.model_of()) != LOCKED_EPOCH:
-            raise ValueError(f"R:auth-schema: engine epoch drifted from {LOCKED_EPOCH}")
+        _verify_locked_engine_epoch()
         rate = fo.fallback_rate(eps) if synthesis == "fallback" else fo.mixed_fallback_rate(eps)
         live_t = math.ceil(rot_count * rate)
         if live_t != pinned:
@@ -407,19 +431,15 @@ def _qualtran_recount_composable_schedule(
 ) -> Dict[str, Any]:
     """Build real Qualtran Bloqs for the full windowed schedule and independently verify via QECGatesCost."""
     try:
-        from export_v2 import engine as _eng, epoch as _ep  # noqa: WPS433
-        from export_v2.canon import epoch_of  # noqa: WPS433
-
-        _eng.load()
-        actual_epoch = epoch_of(_ep.model_of())
-        if actual_epoch != LOCKED_EPOCH:
-            raise ValueError(f"R:auth-schema: engine epoch mismatch {actual_epoch!r} != {LOCKED_EPOCH!r}")
-
         import attrs  # noqa: WPS433
         from qualtran import Bloq, QAny, Register, Signature  # noqa: WPS433
         from qualtran.bloqs.basic_gates import TGate  # noqa: WPS433
         from qualtran.bloqs.mcmt import And  # noqa: WPS433
         from qualtran.resource_counting import QECGatesCost, SympySymbolAllocator, get_cost_value  # noqa: WPS433
+        from export_v2 import engine as _eng  # noqa: WPS433
+
+        _eng.load()
+        _verify_locked_engine_epoch()
     except ImportError:
         if require_qualtran:
             raise
@@ -549,12 +569,19 @@ def _qualtran_recount_composable_schedule(
     }
 
 
+def selected_workspace(design: Dict[str, Any]) -> int:
+    """The largest helper any selected site provider needs: the run's peak is its base plus this."""
+    pp_spec = PP_PROVIDERS[design["ppProvider"]]
+    ptp_spec = PTP_PROVIDERS[design["ptpProvider"]]
+    return max(pp_spec["u2Workspace"], ptp_spec["u1Workspace"], ptp_spec["u5Workspace"])
+
+
 def build_composable_resolver(
     request: Dict[str, Any],
     design: Dict[str, Any],
     *,
     t_kind: str = "exact",
-    reserve_available: int = NATIVE_WORKSPACE_Q,
+    reserve_available: Optional[int] = None,
     site_seg_hashes: Optional[Dict[str, str]] = None,
     dirty_host: bool = False,
     extra_dead_provider: bool = False,
@@ -566,6 +593,8 @@ def build_composable_resolver(
     pp_name = design["ppProvider"]
     ptp_name = design["ptpProvider"]
     shifted_mode = "on" if design["shiftedAdd"] else "off"
+    if reserve_available is None:
+        reserve_available = selected_workspace(design)
     validate_provider_widths(pp_name, ptp_name)
 
     pp_spec = PP_PROVIDERS[pp_name]
@@ -711,7 +740,8 @@ def price_composable_windowed_design(
     else:
         modulus, phases_t, workspace_q, ticks = IF_N, NATIVE_PHASES_T, NATIVE_WORKSPACE_Q, NATIVE_IF_TICKS
 
-    base_peak_q, per_width_total = wc.window_charges(widths, modulus, phases_t, workspace_q, ticks)
+    selected_ws_q = selected_workspace(design)
+    base_peak_q, per_width_total = wc.window_charges(widths, modulus, phases_t, selected_ws_q, ticks)
     per_width_intervening = {w: per_width_total[w] - phases_t for w in set(widths)}
     baseline_body_t = sum(per_width_total[w] for w in widths)
     baseline_total_t = baseline_body_t + NATIVE_READOUT_T + 2 * NATIVE_PREP_T
@@ -809,7 +839,9 @@ def price_composable_windowed_design(
         preview_req,
         design,
         t_kind=t_kind,
-        reserve_available=workspace_q,
+        # The reserve equals the selected max the peak already carries, so W07's reserve check cannot fail for
+        # these designs: the bound is the peak, not this check.
+        reserve_available=selected_ws_q,
         consumer_label=f"windowed:preview:{screen['scheduleDigest'][:12]}",
     )
 
@@ -1358,7 +1390,7 @@ def emit_windowed_submission_result(
         request,
         comp["design"],
         t_kind=priced["tKind"],
-        reserve_available=NATIVE_WORKSPACE_Q,
+        reserve_available=selected_workspace(comp["design"]),
         site_seg_hashes=site_seg_hashes,
         consumer_label=f"windowed:staging:{screen['scheduleDigest'][:12]}",
     )
@@ -1564,6 +1596,65 @@ def verify_windowed_submission_result(result_doc: Dict[str, Any], verifier_key: 
             or int(ref.get("T", -1)) != UNRANKED_SOURCE_MODEL_REFERENCE["T"]):
         raise ValueError("R04:reference-conflation: unranked reference block corrupted")
     return {"valid": True, "totalT": int(score["totalT"]), "tKind": score["tKind"], "windows": int(score["windows"])}
+
+
+WINDOWED_RECEIPT_SCHEMA = "forshor.windowed/v1"
+
+
+def read_windowed_receipt(reply: Dict[str, Any]) -> Dict[str, Any]:
+    """Read and validate a `forshor.windowed/v1` receipt from a ForShor-Rust full-board reply.
+
+    Extracts the receipt's `t_ceil`, `peak_qubits`, `strict_qubits`, `toffoli`, `t_kind`,
+    `rankable`, `option`, `site_kind`, `lookup`, and `sites` without duplicating any
+    Rust pricing logic.
+    """
+    if not isinstance(reply, dict) or reply.get("ok") is not True or reply.get("state") != "windowed":
+        raise ValueError("windowed_receipt: reply is not a priced windowed evaluation")
+    rec_root = reply.get("receipt")
+    if not isinstance(rec_root, dict) or not isinstance(rec_root.get("windowed"), dict):
+        raise ValueError("windowed_receipt: missing receipt.windowed object")
+    block = rec_root["windowed"]
+    if block.get("schema") != WINDOWED_RECEIPT_SCHEMA:
+        raise ValueError(f"windowed_receipt: unexpected receipt schema {block.get('schema')!r}")
+    bill = reply.get("bill")
+    if not isinstance(bill, dict):
+        raise ValueError("windowed_receipt: missing bill object")
+    t_ceil = int(block["t_ceil"])
+    peak_q = int(block["peak_qubits"])
+    strict_q = int(block["strict_qubits"])
+    toffoli = int(block["toffoli"])
+    t_kind = str(block["t_kind"])
+    if (
+        int(bill["T_ceil"]) != t_ceil
+        or int(bill["Q"]) != peak_q
+        or int(bill["Q_strict"]) != strict_q
+        or int(bill["toffoli"]) != toffoli
+        or str(bill["T_kind"]) != t_kind
+    ):
+        raise ValueError("windowed_receipt: bill disagrees with receipt.windowed")
+    return {
+        "schema": WINDOWED_RECEIPT_SCHEMA,
+        "n": int(block["n"]),
+        "windows": int(block["windows"]),
+        "runs": list(block["runs"]),
+        "tExact": str(block["t_exact"]),
+        "tCeil": t_ceil,
+        "toffoli": toffoli,
+        "peakQubits": peak_q,
+        "strictQubits": strict_q,
+        "tKind": t_kind,
+        "option": str(block["option"]),
+        "siteKind": str(block["site_kind"]),
+        "rankable": bool(block.get("rankable", False)),
+        "atPrimaryWidth": bool(block.get("at_primary_width", False)),
+        "lookup": dict(block["lookup"]),
+        "sites": dict(block["sites"]),
+        "readout": dict(block["readout"]),
+        "synthesis": str(block["synthesis"]),
+        "adder": str(block["adder"]),
+        "ledgerTotal": str(block["ledger_total"]),
+        "errorItems": list(block["error_items"]),
+    }
 
 
 def _cli(argv: Optional[Sequence[str]] = None) -> int:
