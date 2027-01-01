@@ -1,60 +1,60 @@
-# ForShor 三榜 · 截止前公开状态说明
+# ForShor 三榜 · 截止后最终官方成绩（公开版）
 
-**时间：** 2027-01-01 12:57 北京（截止 12:59:59 北京 / 04:59:59 UTC）
-**最新官方可公开快照：** `817c51c6aa8ee74929df8bbb2e9674dde96fffe7b80afb8a78d64d9e1e96c993`（2027-01-01T04:51:24Z）
-**快照地址：** https://forshor.ai/results/v2/e/eb5d9cf6a030efdd/s/817c51c6aa8ee74929df8bbb2e9674dde96fffe7b80afb8a78d64d9e1e96c993/dashboard.json
+**截止时间：** 2027-01-01 12:59:59 北京（04:59:59 UTC）  
+**最终官方快照：** `8092cc08400c8a30ef65d9453246dd360388ee8e382d04dd2ce3f9d2a0def82c`（updatedAt **2027-01-01T04:57:57.541Z** / 北京 12:57:57）  
+**最后一条发布：** PR #699（ZaMalik123）于 2027-01-01T04:58:09Z 发布；维护者 PR #700 于 04:59:36Z 关闭 hosted intake。  
+**快照地址：** https://forshor.ai/results/v2/e/eb5d9cf6a030efdd/s/8092cc08400c8a30ef65d9453246dd360388ee8e382d04dd2ce3f9d2a0def82c/dashboard.json
 
-## 一、官方榜单上公开可见的成绩
+## 一、最终官方成绩（算上本轮新提交 PR #693）
 
-| 榜单 | 我们公开可见的最好行 | 官方名次 | 当前 #1 |
-|---|---|---:|---|
-| **PTP** | **PR #693**（row `ZhangJ83_sub11`，commit `8fe2acaa5916`）：Q=7,227，T=**53,687,097.33964084**，Q×T=387,996,652,473.58 | **#1 / 68** | 我们（PR #693） |
-| PTP（第二行） | PR #675（row `ZhangJ83_sub7`）：Q=7,227，T=53,687,169.33964084 | **#2 / 68** | — |
-| **PP** | **PR #638**（row `ZhangJ83_sub1`，commit `ee78c2eb2f44`）：Q=4,622，T=6,202,682.977737604 | **#2 / 191** | `ssenge_sub103`（PR #565），Q=4,622，T=6,201,951.093792014 |
-| **Full** | **PR #681**（row `ZhangJ83_sub10`，commit `d55427af38a7`）：Q=20,679，T=42,636,260,961.40587 | **#10 / 324** | `ZaMalik123_sub32`（PR #697），Q=20,679，T=41,527,744,937.12952 |
+| 榜单 | 我们最终公开可见的最好行 | 名次 | 成绩 | 当前 #1 |
+|---|---|---:|---|---|
+| **PTP** | **PR #693**（row `ZhangJ83_sub11`，head `8fe2acaa5916`） | **#1 / 68** | Q=**7,227**，T=**53,687,097.33964084**，Q×T=**387,996,652,473.58** | **我们**（PR #693） |
+| PTP（第二行） | PR #675（row `ZhangJ83_sub7`，head `7f6f71e74dd8`） | **#2 / 68** | Q=7,227，T=53,687,169.33964084，Q×T=387,997,172,817.58 | — |
+| **PP** | **PR #638**（row `ZhangJ83_sub1`，head `ee78c2eb2f44`） | **#2 / 191** | Q=**4,622**，T=**6,202,682.977737604**，Q×T=**28,668,800,723.10** | `ssenge_sub103`（PR #565），Q=4,622，T=6,201,951.093792014 |
+| **Full** | **PR #681**（row `ZhangJ83_sub10`，head `d55427af38a7`） | **#11 / 325** | Q=**20,679**，T=**42,636,260,961.40587**，Q×T=**881,675,240,420,912.00** | `ZaMalik123_sub33`（PR #699），Q=20,679，T=41,527,233,440.678925 |
 
-- **PTP 我们是官方 #1 和 #2**：PR #693 比旧 PR #675 低 72.00 T，比第三名 `ssenge_sub143`（53,694,177.33964084）低 **7,080 T**。
-- **PP 我们官方 #2**：距 #1 差 731.8839 T；本轮没有找到严格 beat 的候选，未提交 tie。
-- **Full 公开可见的仍是最初 PR #681**：#10/324；后续更强候选没有在截止前形成官方发布行。
+### 逐榜结论
 
-## 二、截止前实际提交/发布记录
+- **PTP：我们是官方最终 #1，并且包揽 #2。**
+  - PR #693 比我们旧版 PR #675 严格低 **72.00 T**（score −520,344.00）。
+  - 领先第三名 `ssenge_sub143`（T=53,694,177.33964084）**7,080.00 T**。
+  - 我们其他 PTP 行：#6 `ZhangJ83_sub6`（head `4d074f1e`，T=53,695,809.34）、#10 `ZhangJ83_sub5`（head `4002f506`，T=53,873,018.71）、#11 `ZhangJ83_sub4`（head `5bf073b1`，T=53,897,424.16）、#12 `ZhangJ83_sub2`（head `7874641c`，T=53,905,512.16）。
+- **PP：官方最终 #2。**
+  - 与 #1 的差距为 **731.8839 T**（Q 同为 4,622）。
+  - 本轮所有 PP 路线均未找到 strict beat；没有提交 tie。
+- **Full：官方最终 #11。**
+  - 与最终 #1 的差距为 **1,109,027,520.73 T**（约 2.67%），Q 同为 20,679。
+  - 我们其他 Full 行：#15 `ZhangJ83_sub9`（PR #680，T=42,728,877.350B）、#16 `ZhangJ83_sub8`（PR #678，T=42,752,008.644B）、#37 `ZhangJ83_sub3`（Q=5,044，T=433.330B）、#256 `ZhangJ83_sub1`（Q=17,289，T=2,531.127B）。
+- **PR #692（Full 更强候选）不计入官方成绩**：PR 仍 open，head `97584386`；因账号 `[admission:quota_hour]`（6 次/小时，重试 05:09:55Z）未被验证，更未发布。其本地实测 T=41,550,143,085.07（四档全过），但**不是官方榜单行**。
 
-| 时间（北京） | 事件 | 结果 |
-|---|---|---|
-| 12:12:07 | Full PR #681 通过验证并发布 | 公开可见，当前 Full #10，T=42.636B |
-| 12:29:31 | **PTP PR #693 通过验证并发布** | **公开可见，当前 PTP #1，T=53,687,097.33964084** |
-| 12:26–12:43 | Full PR #692 多次提交更强候选（40.716B / 41.550B / 41.548B 等） | 前三版通过 ForShor-Rust 验证，但发布器拒绝：`the archive must include the reused primitive entry`（结果契约） |
-| 12:44:33 | PR #692 再推安全版（T=41,550,143,085.07） | GitHub 拒绝：`[admission:quota_hour]` 账号 6 次/小时准入限额用满，未编译任何代码 |
-| 12:48、12:55 | 在 PR #692 留言并 @ 维护者，请求截止前手动重跑 commit `9758438` | 截至 12:57 未见回应 |
+## 二、本轮实际新增并已发布的 PR
 
-**最终状态：PTP #1 已公开锁定；PP 无严格超越候选；Full 更强候选未能在截止前发布。**
+| PR | 榜单 | 提交/发布时间 | 结果 |
+|---|---|---|---|
+| **#693** | PTP | 提交 12:26；验证通过 12:27；发布 **12:29:31** | **PTP #1**，Q=7,227，T=53,687,097.33964084 |
+| #681 | Full | 发布 12:12:07 | Full #11（初发 #4，随对手新行降至 #11），Q=20,679，T=42,636,260,961.40587 |
+| #692 | Full | 12:26–12:59 多次提交；未验证 | 不计入成绩（quota 阻止） |
 
-## 三、Full 未发布的技术原因（公开可核查）
+## 三、Full 未发布候选的公开留档（非官方成绩）
 
-1. **发布器归档契约**：Full windowed 策略依赖 `phaseProductEntry=47e042…` 的归档复用。把 `request` 的 threshold 改为 4097/4098 以生成新 `policyDigest`，或把 leaf 改为 cma 以把 delta 限定到 1e-2，都会通过 ForShor-Rust 验证，但被发布器以 `the archive must include the reused primitive entry` 拒绝。
-2. **1e-2-only 路径受阻**：直接让更紧 delta 报 `ledger_not_strictly_below` 不会被官方 `is_unfunded_refusal` 识别；使用 `shares_ppb` 又会被路由到 compose 分支并报 `inactive synthesis role`。
-3. **账号准入限额**：2027-01-01T04:44:33Z 起账号达到 6 admitted verification attempts/rolling hour，重试时间 2027-01-01T05:09:55Z，晚于 04:59:59Z 截止，导致最后的 all-delta 安全版无法验证。
-4. 这不是验证失败，也不是候选不存在；是发布器契约与平台准入限制共同导致。
+公开留档（fork 分支，所有人可读）：
+https://github.com/ZhangJ83/forshor-submissions/tree/full-final-archive-20270101/full-final-archive
 
-## 四、Full 强化候选与证据留档（不冒充已发布结果）
+- `candidate_final_t4098.json`：Q=20,679，T=**40,681,133,272.80**（1e-2-only，本地实测；未发布）
+- `candidate_best_690_t4098.json`：Q=20,679，T=40,700,373,274.38（本地实测；未发布）
+- `cand_epstuned_u2best_final.json`：Q=20,679，T=40,706,249,989.07（本地实测；未发布）
+- `final_full_eps_leaf.json`：Q=20,679，T=40,716,313,638.89（曾通过验证 head `9f7c2078`，发布器以 `the archive must include the reused primitive entry` 拒绝；未发布）
+- `cand_hybrid_u2best.json`：Q=20,679，T=41,547,589,033.97（四档全过；PR #692 当前 head 内容；未验证/未发布）
 
-留档目录：`G:\Project\ForShor\FULL_FINAL_ARCHIVE\`（含 README、候选 JSON、报告）。
-其中本地官方 ForShor-Rust v1.2.1 实测的最强候选包括：
+**再次明确：以上 Full 候选未出现在官方榜单，不能当作已发布结果；官方公开的 Full 成绩只有 `ZhangJ83_sub10`（PR #681）#11。**
 
-- `candidate_final_t4098.json`：Q=20,679，T=40,681,133,272.797203，Q×T=841,245,154,948,173.38（1e-2-only，本地实测；**未发布**）。
-- `candidate_best_690_t4098.json`：Q=20,679，T=40,700,373,274.377274（1e-2-only，本地实测；**未发布**）。
-- `cand_hybrid_u2best.json`：Q=20,679，T=41,547,589,033.97（四档 DELTA_PRESETS 全过，本地实测；PR #692 当前 head 的内容，**未验证/未发布**）。
-- `final_full_eps_leaf.json`：Q=20,679，T=40,716,313,638.89（曾通过 ForShor-Rust 验证 head `9f7c2078`，但发布器归档契约拒绝；**未发布**）。
+## 四、公开链接
 
-**以上 Full 候选均未出现在官方榜单，只能作为内部留档；官方公开的 Full 成绩仍是 PR #681 #10。**
-
-## 五、公开链接
-
-- 官方快照：https://forshor.ai/results/v2/e/eb5d9cf6a030efdd/s/817c51c6aa8ee74929df8bbb2e9674dde96fffe7b80afb8a78d64d9e1e96c993/dashboard.json
-- PTP #693（已发布 #1）：https://github.com/zapatacomputing/forshor-submissions/pull/693
-- PTP #675（已发布 #2）：https://github.com/zapatacomputing/forshor-submissions/pull/675
-- PP #638（已发布 #2）：https://github.com/zapatacomputing/forshor-submissions/pull/638
-- Full #681（已发布 #10）：https://github.com/zapatacomputing/forshor-submissions/pull/681
+- 最终官方快照：https://forshor.ai/results/v2/e/eb5d9cf6a030efdd/s/8092cc08400c8a30ef65d9453246dd360388ee8e382d04dd2ce3f9d2a0def82c/dashboard.json
+- PTP #693（最终 #1）：https://github.com/zapatacomputing/forshor-submissions/pull/693
+- PTP #675（最终 #2）：https://github.com/zapatacomputing/forshor-submissions/pull/675
+- PP #638（最终 #2）：https://github.com/zapatacomputing/forshor-submissions/pull/638
+- Full #681（最终 #11）：https://github.com/zapatacomputing/forshor-submissions/pull/681
 - Full #692（open，未验证/未发布）：https://github.com/zapatacomputing/forshor-submissions/pull/692
-
-如需把 Full 的 40.681B 方案正式发布，需要维护者解除/调整 6 次/小时准入限额，并明确/修复 Full windowed 的 `phaseProductEntry` 归档复用与 1e-2-only 发布契约。
+- 公开留档：https://github.com/ZhangJ83/forshor-submissions/tree/full-final-archive-20270101/full-final-archive
